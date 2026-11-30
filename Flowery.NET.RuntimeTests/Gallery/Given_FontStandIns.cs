@@ -1,5 +1,8 @@
-﻿using System.Reflection;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using System.Reflection.Emit;
 using Avalonia.Media;
+using Avalonia.Media.Fonts;
 using Avalonia.Platform;
 using Flowery.NET.Gallery;
 using Flowery.Skia;
@@ -104,15 +107,14 @@ public class Given_FontStandIns
         try
         {
             Assert.True(noto.TryGetGlyphTypeface("Noto Sans", FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, out var regular));
-            var other = DispatchProxy.Create<IPlatformTypeface, CountingTypeface>();
-            ((CountingTypeface)(object)other).Target = regular.PlatformTypeface;
+            var other = new CountingTypeface(regular.PlatformTypeface);
 
             // The Inter collection has no Noto Sans, so the face of the test is the only one of its family there.
-            Assert.True(inter.TryAddGlyphTypeface(new GlyphTypeface(other)));
+            Assert.True(inter.TryAddGlyphTypeface(new GlyphTypeface(other.Typeface)));
             Assert.True(inter.TryGetGlyphTypeface("Noto Sans", FontStyle.Normal, FontWeight.Bold, FontStretch.Normal, out var bold));
 
             Assert.Equal(FontSimulations.Bold, bold.FontSimulations);
-            Assert.Equal(1, ((CountingTypeface)(object)other).StreamReads);
+            Assert.Equal(1, other.StreamReads);
         }
         finally
         {
@@ -123,22 +125,88 @@ public class Given_FontStandIns
 
     /// <summary>
     /// A platform typeface of another kind than Avalonia.Skia's: it forwards to one and counts the reads of its stream.
-    /// User code cannot implement <see cref="IPlatformTypeface"/>, but a proxy made at run time can.
+    /// User code cannot implement <see cref="IPlatformTypeface"/>, whose reference assembly has a member no class can
+    /// define, so <see cref="Typeface"/> is a type made at run time that forwards the interface to this object. Since
+    /// Avalonia 12.2 the interface also has internal members with default bodies, which a <see cref="DispatchProxy"/>
+    /// tries to implement and cannot; the type made here leaves them to their defaults.
     /// </summary>
-    public class CountingTypeface : DispatchProxy
+    public sealed class CountingTypeface
     {
-        public IPlatformTypeface? Target { get; set; }
+        private static readonly Lazy<Type> ForwardingType = new(CreateForwardingType);
+        private readonly IPlatformTypeface _target;
+
+        public CountingTypeface(IPlatformTypeface target)
+        {
+            _target = target;
+            Typeface = (IPlatformTypeface)Activator.CreateInstance(ForwardingType.Value, this)!;
+        }
+
+        public IPlatformTypeface Typeface { get; }
 
         public int StreamReads { get; private set; }
 
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        public string FamilyName => _target.FamilyName;
+
+        public FontWeight Weight => _target.Weight;
+
+        public FontStyle Style => _target.Style;
+
+        public FontStretch Stretch => _target.Stretch;
+
+        public FontSimulations FontSimulations => _target.FontSimulations;
+
+        public bool TryGetStream([NotNullWhen(true)] out Stream? stream)
         {
-            if (targetMethod!.Name == nameof(IPlatformTypeface.TryGetStream))
-                StreamReads++;
-            // The typeface belongs to the Noto collection, which disposes it.
-            if (targetMethod.Name == nameof(IDisposable.Dispose))
-                return null;
-            return targetMethod.Invoke(Target, args);
+            StreamReads++;
+            return _target.TryGetStream(out stream);
+        }
+
+        public bool TryGetTable(OpenTypeTag tag, out ReadOnlyMemory<byte> table) => _target.TryGetTable(tag, out table);
+
+        // The typeface belongs to the Noto collection, which disposes it.
+        public void Dispose()
+        {
+        }
+
+        private static Type CreateForwardingType()
+        {
+            var module = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("FloweryCountingTypeface"), AssemblyBuilderAccess.Run)
+                .DefineDynamicModule("FloweryCountingTypeface");
+            var type = module.DefineType("CountingPlatformTypeface", TypeAttributes.Public | TypeAttributes.Sealed | TypeAttributes.Class,
+                typeof(object), [typeof(IPlatformTypeface)]);
+            var forwarder = type.DefineField("_forwarder", typeof(CountingTypeface), FieldAttributes.Private | FieldAttributes.InitOnly);
+
+            var constructor = type.DefineConstructor(MethodAttributes.Public, CallingConventions.Standard, [typeof(CountingTypeface)]);
+            var il = constructor.GetILGenerator();
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Call, typeof(object).GetConstructor(Type.EmptyTypes)!);
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Ldarg_1);
+            il.Emit(OpCodes.Stfld, forwarder);
+            il.Emit(OpCodes.Ret);
+
+            // Only the public abstract members are implemented; the internal ones keep their default bodies.
+            var methods = typeof(IPlatformTypeface).GetInterfaces().Prepend(typeof(IPlatformTypeface))
+                .SelectMany(contract => contract.GetMethods()).Where(method => method.IsAbstract);
+            foreach (var method in methods)
+            {
+                var parameters = method.GetParameters().Select(parameter => parameter.ParameterType).ToArray();
+                var target = typeof(CountingTypeface).GetMethod(method.Name, parameters)
+                    ?? throw new MissingMethodException(nameof(CountingTypeface), method.Name);
+                var implementation = type.DefineMethod($"{method.DeclaringType!.Name}.{method.Name}",
+                    MethodAttributes.Private | MethodAttributes.Virtual | MethodAttributes.Final | MethodAttributes.HideBySig
+                    | MethodAttributes.NewSlot, method.ReturnType, parameters);
+                var body = implementation.GetILGenerator();
+                body.Emit(OpCodes.Ldarg_0);
+                body.Emit(OpCodes.Ldfld, forwarder);
+                for (short index = 1; index <= parameters.Length; index++)
+                    body.Emit(OpCodes.Ldarg, index);
+                body.Emit(OpCodes.Call, target);
+                body.Emit(OpCodes.Ret);
+                type.DefineMethodOverride(implementation, method);
+            }
+
+            return type.CreateType();
         }
     }
 }

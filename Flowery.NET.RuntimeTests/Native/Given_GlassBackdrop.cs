@@ -145,8 +145,9 @@ public partial class Given_GlassBackdrop
         Canvas.SetLeft(control, 144);
         Canvas.SetTop(control, 80);
         var canvas = new Canvas { Width = 400, Height = 260, Background = Brushes.Blue, Children = { control } };
-        // Only Border clips its child to rounded corners; template properties alone must not do so.
-        await AssertGlassCaptureAsync(canvas, $"clip-{kind}", new Point(148, 84), kind == "border" ? SKColors.Blue : SKColors.Red);
+        // Border and, since Avalonia 12.2, ContentPresenter clip their child to rounded corners; the CornerRadius of a
+        // templated control alone must not do so.
+        await AssertGlassCaptureAsync(canvas, $"clip-{kind}", new Point(148, 84), kind == "templated" ? SKColors.Red : SKColors.Blue);
     }
 
     [Fact]
