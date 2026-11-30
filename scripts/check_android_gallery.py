@@ -6,7 +6,9 @@ the home page shows, that the Button page opens from the sidebar, that the Cupca
 neither stops nor logs a crash. Screenshots, the UI dumps and logcat go to --output.
 
 Avalonia gives Android's accessibility tree its controls with their class names, texts and x:Name (as resource-id),
-so `uiautomator dump` finds them; the theme check also compares the pixels of screenshots.
+so `uiautomator dump` finds them; the theme check also compares the pixels of screenshots. Since Avalonia 12.2 a
+text such as a TextBlock arrives as android.widget.TextView, a button as android.widget.Button and a dropdown as
+android.widget.Spinner; an AutomationId arrives as resource-id as well.
 
     python3 scripts/check_android_gallery.py --apk bin/android/com.CompanyName.Flowery.NET.Gallery-Signed.apk \\
         --output artifacts/android
@@ -29,6 +31,11 @@ CRASH = re.compile(r" E AndroidRuntime|FATAL EXCEPTION|Unhandled (managed )?exce
 # The processes of the Gallery, as ActivityManager starts them and as a crash names them. Other apps of the emulator,
 # such as Google services, crash now and then; their crashes do not count.
 GALLERY_PROCESS = re.compile(r"Start proc (\d+):" + re.escape(PACKAGE) + r"/|Process: " + re.escape(PACKAGE) + r", PID: (\d+)")
+# The kinds of a text in the dump: Avalonia's own class name before 12.2, Android's text view since.
+TEXT = ("TextBlock", "TextView")
+# The automation id of the sidebar's theme dropdown; since Avalonia 12.2 its class is android.widget.Spinner, as for
+# every other dropdown of the sidebar.
+THEME_DROPDOWN = "FlowerySidebar_Theme"
 
 
 def gallery_crashes(log):
@@ -77,8 +84,10 @@ class Node:
             yield from child.all()
 
     def find(self, kind=None, text=None, name=None):
+        """Returns the first visible node that matches; kind is a class name or a tuple of them."""
+        kinds = (kind,) if isinstance(kind, str) else kind
         for node in self.all():
-            if node.visible and (kind is None or node.kind == kind) and (text is None or node.text == text) \
+            if node.visible and (kinds is None or node.kind in kinds) and (text is None or node.text == text) \
                     and (name is None or node.name == name):
                 return node
         return None
@@ -191,7 +200,7 @@ def run(check):
         return
     check.tap(item)
     # The title bar names the category, Actions; the page starts with the section of the item.
-    title = check.wait_for("3-button-page", lambda root: root.find(kind="TextBlock", text="Button (DaisyButton)"), 20)
+    title = check.wait_for("3-button-page", lambda root: root.find(kind=TEXT, text="Button (DaisyButton)"), 20)
     before = check.shot("3-button-page")
     if title is None:
         check.fail("The Button page did not open from the sidebar")
@@ -200,13 +209,13 @@ def run(check):
 
     if not open_sidebar(check, "4-sidebar"):
         return
-    dropdown = check.wait_for("4-sidebar", lambda root: root.find(kind="DaisyThemeDropdown"), 10)
+    dropdown = check.wait_for("4-sidebar", lambda root: root.find(name=THEME_DROPDOWN), 10)
     if dropdown is None:
         check.fail("The sidebar has no theme dropdown")
         return
     check.tap(dropdown)
     # The open list scrolls to the selected theme, Dark; Cupcake is two entries above it.
-    cupcake = check.wait_for("5-themes", lambda root: root.find(kind="TextBlock", text="Cupcake"), 20)
+    cupcake = check.wait_for("5-themes", lambda root: root.find(kind=TEXT, text="Cupcake"), 20)
     if cupcake is None:
         check.fail("The theme list does not show Cupcake")
         return
@@ -243,8 +252,8 @@ def open_sidebar(check, name):
 
 
 def theme_name(root):
-    dropdown = root.find(kind="DaisyThemeDropdown")
-    text = dropdown and next((node.text for node in dropdown.all() if node.kind == "TextBlock" and node.text), None)
+    dropdown = root.find(name=THEME_DROPDOWN)
+    text = dropdown and next((node.text for node in dropdown.all() if node.kind in TEXT and node.text), None)
     return text
 
 

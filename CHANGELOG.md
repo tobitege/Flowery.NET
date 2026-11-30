@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Photos app: texts that cover videos too say so: the library counts on the home page and in the settings ("photos and videos"), the scan ("Looking for media…"), the search box, the drop hint, the welcome and empty pages, the import button and its message, the delete and remove-folder questions, and the shortcut list.
 - Photos app: the file name in the viewer's status bar uses the room the other entries leave instead of stopping at 260 pixels; when less than 200 pixels would remain, the other entries move below it and wrap onto as many lines as they need.
 - Updated all Avalonia packages to 12.2.0 across the library, Flowery.NET.Skia, FlowKanban, the Gallery platforms, Flowery Photos, the Kiosk app and the test projects (#155, #162, #170). The library packages now require Avalonia 12.2.0. Updated `ProTest.Avalonia.Headless.XUnit.v4` to 12.2.0 (#157, #171).
+- `FloweryComponentSidebar`: the theme dropdown has the automation id `FlowerySidebar_Theme`, like the search box. Since Avalonia 12.2 Android's accessibility tree names every dropdown `android.widget.Spinner`, so UI tests find it by that id; the Android check of the CI does.
 - Updated `Microsoft.Extensions.DependencyInjection.Abstractions` to 11.0.0 in Flowery.Capture.NET (#164).
 - Updated `Microsoft.NET.Test.Sdk` to 18.12.0 and `coverlet.collector` to 10.1.1 (#163, #166).
 - The library, FlowKanban, the Gallery (desktop, Android, iOS) and Flowery Photos are version 4.1.0.

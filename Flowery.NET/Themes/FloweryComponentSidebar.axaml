@@ -87,7 +87,8 @@
                                                                         Opacity="0.7"
                                                                         Margin="10,0,0,0" />
                                                                     <controls:DaisyThemeDropdown
-                                                                        Margin="0,0,8,0" />
+                                                                        Margin="0,0,8,0"
+                                                                        AutomationProperties.AutomationId="FlowerySidebar_Theme" />
                                                                     </StackPanel>
                                                                 </DataTemplate>
                                                             <DataTemplate x:DataType="controls:SidebarLanguageSelectorItem">
