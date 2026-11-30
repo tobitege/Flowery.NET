@@ -96,6 +96,8 @@ public class DaisyBackdropTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("effect:Aurora", DaisyThemeManager.BackdropOverride);
             Assert.Equal(Flowery.Enums.DaisyGlassAnimation.Aurora, backdrop.BackdropEffect!.Effect);
+            // The theme's setter reaches the backdrop's own property, not Avalonia's Visual.BackdropEffect of the same name.
+            Assert.Null(backdrop.GetValue(Avalonia.Visual.BackdropEffectProperty));
             Assert.Same(brush, backdrop.Background);
             var host = Part<Panel>(backdrop, "PART_EffectHost");
             Assert.IsAssignableFrom<DaisyGlassAnimationLayer>(Assert.Single(host.Children));
