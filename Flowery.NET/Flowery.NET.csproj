@@ -39,7 +39,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia" Version="12.2.0" />
   </ItemGroup>
 
   <!-- The SVG pattern assets of DaisyPatternedCard (PatternMode="SvgAsset", the default), drawn with Svg.Skia. A build
