@@ -18,16 +18,17 @@ namespace Flowery.Controls
         private bool _attached;
 
         /// <summary>
-        /// Defines the <see cref="BackdropEffect"/> property.
+        /// Defines the <see cref="BackdropEffect"/> property. It hides <see cref="Visual.BackdropEffectProperty"/>, which
+        /// Avalonia 12.2 added after this property; code still reaches Avalonia's through that field.
         /// </summary>
-        public static readonly StyledProperty<DaisyGlassBackground?> BackdropEffectProperty =
+        public static new readonly StyledProperty<DaisyGlassBackground?> BackdropEffectProperty =
             AvaloniaProperty.Register<DaisyBackdrop, DaisyGlassBackground?>(nameof(BackdropEffect));
 
         /// <summary>
         /// Gets or sets the animated effect drawn over <see cref="TemplatedControl.Background"/>. The theme sets it to the
-        /// resource <c>DaisyBackdropEffect</c>, which most themes leave out.
+        /// resource <c>DaisyBackdropEffect</c>, which most themes leave out. It hides <see cref="Visual.BackdropEffect"/>.
         /// </summary>
-        public DaisyGlassBackground? BackdropEffect
+        public new DaisyGlassBackground? BackdropEffect
         {
             get => GetValue(BackdropEffectProperty);
             set => SetValue(BackdropEffectProperty, value);
