@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia;
@@ -7,6 +8,7 @@ using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Flowery.Controls;
@@ -201,6 +203,9 @@ public sealed class MediaTests
                     }
                 }
                 void Enter() => window.KeyPress(Avalonia.Input.Key.Enter, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Enter, null);
+                // The first click of each double click plays or pauses the video, which can take a slow runner longer
+                // than the double-click time.
+                using var doubleClicks = LongDoubleClickTime();
                 DoubleClick(10);
                 Assert.Equal(WindowState.FullScreen, window.WindowState);
                 Assert.Equal(0, canvas.Zoom);
@@ -1145,6 +1150,58 @@ public sealed class MediaTests
         {
             Assert.True(waited < seconds * 1000, $"The condition did not come true within {seconds} seconds.");
             await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Headless input carries the time the test sends it, not the time a user clicked, so work between the two clicks
+    /// of a double click can push the second past the double-click time of half a second on a slow runner; the second
+    /// click then counts as one of its own. Until the returned scope ends, the double-click time is ten seconds.
+    /// </summary>
+    private static IDisposable LongDoubleClickTime()
+    {
+        // Avalonia reads the time from AvaloniaLocator at every click. The locator is private API: it is hidden in the
+        // reference assembly and public in the one that runs.
+        var locatorType = typeof(AvaloniaObject).Assembly.GetType("Avalonia.AvaloniaLocator", throwOnError: true)!;
+        var locator = locatorType.GetProperty("CurrentMutable")!.GetValue(null)!;
+        var registry = (Dictionary<Type, Func<object?>>)locatorType
+            .GetField("_registry", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(locator)!;
+        registry.TryGetValue(typeof(IPlatformSettings), out var original);
+        var getService = locatorType.GetMethod("GetService", [typeof(Type)])!;
+        var settings = DispatchProxy.Create<IPlatformSettings, LongDoubleClickSettings>();
+        var proxy = (LongDoubleClickSettings)(object)settings;
+        proxy.Inner = (IPlatformSettings)getService.Invoke(locator, [typeof(IPlatformSettings)])!;
+        var scope = new PlatformSettingsScope(registry, original);
+        registry[typeof(IPlatformSettings)] = proxy.Self;
+        // The resolver Avalonia reads must serve the settings; another scope in between would make this a silent no-op.
+        var current = locatorType.GetProperty("Current")!.GetValue(null)!;
+        if (!ReferenceEquals(getService.Invoke(current, [typeof(IPlatformSettings)]), settings))
+        {
+            scope.Dispose();
+            Assert.Fail("Avalonia does not read the platform settings of AvaloniaLocator.CurrentMutable.");
+        }
+        return scope;
+    }
+
+    // Avalonia marks IPlatformSettings as not implementable by user code; a proxy made at run time forwards it.
+    public class LongDoubleClickSettings : DispatchProxy
+    {
+        public IPlatformSettings? Inner { get; set; }
+
+        public object? Self() => this;
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            targetMethod!.Name == nameof(IPlatformSettings.GetDoubleTapTime)
+                ? TimeSpan.FromSeconds(10)
+                : targetMethod.Invoke(Inner, args);
+    }
+
+    private sealed class PlatformSettingsScope(Dictionary<Type, Func<object?>> registry, Func<object?>? original) : IDisposable
+    {
+        public void Dispose()
+        {
+            if (original is null) registry.Remove(typeof(IPlatformSettings));
+            else registry[typeof(IPlatformSettings)] = original;
         }
     }
 
