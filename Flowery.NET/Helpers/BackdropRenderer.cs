@@ -49,9 +49,9 @@ internal static class BackdropRenderer
         using (context.PushOpacity(visual.Opacity))
         using (context.PushRenderOptions(renderOptions))
         using (context.PushTextOptions(TextOptions.GetTextOptions(visual)))
-        // Border has a rounded clip contract; CornerRadius on template inputs does not imply clipping.
-        using (visual.ClipToBounds ? context.PushClip(new RoundedRect(bounds,
-            visual is Border border ? border.ClipToBoundsRadius : default)) : default)
+        // As in Avalonia's renderer, only its rounded-clip visuals clip to their corners; CornerRadius on template
+        // inputs does not imply clipping.
+        using (visual.ClipToBounds ? context.PushClip(new RoundedRect(bounds, ClipToBoundsRadius(visual))) : default)
         using (visual.Clip is { } clip ? context.PushGeometryClip(clip) : default)
         using (visual.OpacityMask is { } mask ? context.PushOpacityMask(mask, bounds) : default)
         using (visual.Effect is { } effect ? context.PushEffect(effect, bounds) : default)
@@ -74,4 +74,14 @@ internal static class BackdropRenderer
 
         return false;
     }
+
+    // The visuals that implement Avalonia's internal IVisualWithRoundRectClip; ContentPresenter and
+    // ExperimentalAcrylicBorder clip to their corners since Avalonia 12.2.
+    private static CornerRadius ClipToBoundsRadius(Visual visual) => visual switch
+    {
+        Border border => border.ClipToBoundsRadius,
+        ContentPresenter presenter => presenter.CornerRadius,
+        ExperimentalAcrylicBorder acrylic => acrylic.CornerRadius,
+        _ => default
+    };
 }
