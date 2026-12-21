@@ -111,7 +111,7 @@ AppBuilder.Configure<App>()
         new SafeEmbeddedFontCollection(new Uri("fonts:MyApp"), new Uri("avares://MyApp/Assets/Fonts"))));
 ```
 
-> **Upgrading from 3.x:** Flowery.NET 4.0 no longer references `Avalonia.Skia`. It references SkiaSharp only through Svg.Skia, which draws the SVG pattern assets of `DaisyPatternedCard`; build Flowery.NET from source with `-p:FlowerySvgPatterns=false` to leave it out.
+> **Upgrading from 3.x:** Flowery.NET 4.0 no longer references `Avalonia.Skia`. The default build uses Svg.Skia to draw the SVG patterns of `DaisyPatternedCard` and includes matching native dependencies for Linux and WebAssembly. Build Flowery.NET from source with `-p:FlowerySvgPatterns=false` to omit the SVG assets and their dependencies.
 >
 > - `DaisyPatternedCard` shows its SVG pattern assets by default, in its `Foreground` as before; set `PatternMode="Tiled"` for the generated tiles of 3.x.
 > - Apps that use the live glass blur (`BlurMode="SkiaSharp"`, which the glass themes and `DaisyGlassSurface` use by default) add Flowery.NET.Skia and register it as above. Without it, the glass falls back to the bitmap capture blur and Avalonia logs a warning once.

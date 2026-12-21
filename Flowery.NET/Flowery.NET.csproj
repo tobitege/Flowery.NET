@@ -42,15 +42,19 @@
     <PackageReference Include="Avalonia" Version="12.2.2" />
   </ItemGroup>
 
-  <!-- The SVG pattern assets of DaisyPatternedCard (PatternMode="SvgAsset", the default), drawn with Svg.Skia. A build
-       with -p:FlowerySvgPatterns=false leaves out the package and the assets; the cards then draw generated tiles.
-       Svg.Skia 5.2 needs SkiaSharp 4, Avalonia 12.1 ships SkiaSharp 3.119, so the package stays on 5.1. -->
+  <!-- DaisyPatternedCard draws its SVG patterns with Svg.Skia by default.
+       With -p:FlowerySvgPatterns=false it draws generated tiles and omits the SVG dependencies and assets. -->
   <PropertyGroup>
     <FlowerySvgPatterns Condition="'$(FlowerySvgPatterns)' == ''">true</FlowerySvgPatterns>
     <DefineConstants Condition="'$(FlowerySvgPatterns)' == 'true'">$(DefineConstants);FLOWERY_SVG_PATTERNS</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(FlowerySvgPatterns)' == 'true'">
-    <PackageReference Include="Svg.Skia" Version="5.1.1" />
+    <PackageReference Include="Svg.Skia" Version="6.0.0" />
+    <!-- Match the managed libraries from Svg.Skia. Avalonia 12.2.2 brings in older native packages
+         on Linux and WebAssembly. Svg.Skia already supplies the Linux HarfBuzz assets. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.151.1" />
+    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.151.1" />
+    <PackageReference Include="HarfBuzzSharp.NativeAssets.WebAssembly" Version="14.4.0" />
     <AvaloniaResource Include="Assets\Patterns\*.svg" />
   </ItemGroup>
 
