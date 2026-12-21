@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.1.0] - 2026-11-30
+## [4.2.0] - 2026-12-21
 
 ### Added
 
@@ -41,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DaisyBackdrop`: `BackdropEffect` and `BackdropEffectProperty` hide the `Visual.BackdropEffect` that Avalonia 12.2 added. On a `DaisyBackdrop`, in XAML and in code, `BackdropEffect` stays the animated effect of the theme's backdrop; Avalonia's effect is reached through `Visual.BackdropEffectProperty`.
 - Updated `Microsoft.Extensions.DependencyInjection.Abstractions` to 11.0.0 in Flowery.Capture.NET (#164).
 - Updated `Microsoft.NET.Test.Sdk` to 18.12.0 and `coverlet.collector` to 10.1.1 (#163, #166).
-- The library, FlowKanban, the Gallery (desktop, Android, iOS) and Flowery Photos are version 4.1.0.
+- The library, FlowKanban, the Gallery (desktop, Android, iOS) and Flowery Photos are version 4.2.0.
 
 ### Fixed
 
