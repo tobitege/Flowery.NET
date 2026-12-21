@@ -166,7 +166,7 @@ namespace Flowery.Skia
                 // The rounded clip is kept in device space, so it masks correctly.
                 canvas.Save();
                 canvas.ResetMatrix();
-                canvas.DrawImage(snapshot.Image, snapshot.Bounds.Left, snapshot.Bounds.Top, paint);
+                canvas.DrawImage(snapshot.Image, snapshot.Bounds.Left, snapshot.Bounds.Top, SKSamplingOptions.Default, paint);
                 canvas.Restore();
             }
 

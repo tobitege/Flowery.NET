@@ -150,21 +150,26 @@ public static class EditRenderer
                 IsAntialias = true, Style = SKPaintStyle.Stroke,
                 StrokeCap = SKStrokeCap.Round, StrokeJoin = SKStrokeJoin.Round
             };
-            using var path = new SKPath();
             var first = stroke.Points[0];
-            path.MoveTo(first.X * (float)size.Width, first.Y * (float)size.Height);
+            if (stroke.Points.Length == 1)
+            {
+                canvas.DrawPoint(first.X * (float)size.Width, first.Y * (float)size.Height, paint);
+                continue;
+            }
+
+            using var builder = new SKPathBuilder();
+            builder.MoveTo(first.X * (float)size.Width, first.Y * (float)size.Height);
             for (var index = 1; index < stroke.Points.Length; index++)
             {
                 var previous = stroke.Points[index - 1];
                 var next = stroke.Points[index];
-                path.QuadTo(previous.X * (float)size.Width, previous.Y * (float)size.Height,
+                builder.QuadTo(previous.X * (float)size.Width, previous.Y * (float)size.Height,
                     (previous.X + next.X) / 2 * (float)size.Width, (previous.Y + next.Y) / 2 * (float)size.Height);
             }
             var last = stroke.Points[^1];
-            path.LineTo(last.X * (float)size.Width, last.Y * (float)size.Height);
-            if (stroke.Points.Length == 1)
-                canvas.DrawPoint(first.X * (float)size.Width, first.Y * (float)size.Height, paint);
-            else canvas.DrawPath(path, paint);
+            builder.LineTo(last.X * (float)size.Width, last.Y * (float)size.Height);
+            using var path = builder.Detach();
+            canvas.DrawPath(path, paint);
         }
     }
 

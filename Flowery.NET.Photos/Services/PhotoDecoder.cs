@@ -44,7 +44,7 @@ public static class PhotoDecoder
                 case 7: canvas.Translate(decoded.Height, decoded.Width); canvas.RotateDegrees(90); canvas.Scale(-1, 1); break;
                 case 8: canvas.Translate(0, decoded.Width); canvas.RotateDegrees(-90); break;
             }
-            canvas.DrawBitmap(decoded, 0, 0);
+            canvas.DrawBitmap(decoded, 0, 0, SKSamplingOptions.Default);
         }
         var longest = Math.Max(oriented.Width, oriented.Height);
         if (longest <= maxEdge) return oriented;
