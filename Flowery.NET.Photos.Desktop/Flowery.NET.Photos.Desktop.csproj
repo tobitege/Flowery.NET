@@ -21,5 +21,7 @@
     <PackageReference Include="Chrome.DevTools.Avalonia" Version="0.1.0" PrivateAssets="all" />
     <!-- CDP's SQLite dependency must not select the vulnerable 2.1.11 native library. -->
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" PrivateAssets="all" />
+    <!-- CDP's automation package asks for YamlDotNet 16.3.0, which has a high-severity advisory (GHSA-r5w3-c3gf-w53h). -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" PrivateAssets="all" />
   </ItemGroup>
 </Project>

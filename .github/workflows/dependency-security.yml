@@ -22,6 +22,11 @@ on:
   schedule:
     - cron: '15 4 * * 1'
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Run the dependency audits on macOS instead of Windows
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,8 +37,8 @@ concurrency:
 
 jobs:
   audit:
-    # macOS can restore all hosts, including the iOS project.
-    runs-on: macos-26
+    # Windows can restore the iOS project too. Reserve macOS runners for manual runs.
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.macos && 'macos-26' || 'windows-2025-vs2026' }}
     strategy:
       fail-fast: false
       matrix:
