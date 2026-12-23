@@ -10,6 +10,10 @@ on:
         description: 'Version to release (e.g., 2.0.0) - without "v" prefix'
         required: true
         type: string
+      macos:
+        description: Include macOS Gallery downloads (ARM64 and x64)
+        type: boolean
+        default: false
       skip_nuget:
         description: 'Skip NuGet publish (useful for re-running failed releases)'
         required: false
@@ -131,6 +135,7 @@ jobs:
     uses: ./.github/workflows/_build-gallery.yml
     with:
       branch: ${{ github.sha }}
+      macos: ${{ inputs.macos }}
     permissions:
       contents: read
 
@@ -266,8 +271,14 @@ jobs:
           | Windows ARM64 | `Flowery.Gallery-Windows-arm64.zip` |
           | Linux x64 | `Flowery.Gallery-Linux-x64.tar.gz` |
           | Linux ARM64 | `Flowery.Gallery-Linux-arm64.tar.gz` |
-          | macOS ARM64 | `Flowery.Gallery-macOS-arm64.tar.gz` |
-          | macOS x64 | `Flowery.Gallery-macOS-x64.tar.gz` |
+          GALLERY
+          for arch in ARM64 x64; do
+            archive="Flowery.Gallery-macOS-${arch,,}.tar.gz"
+            if [[ -f "./final/$archive" ]]; then
+              printf '| macOS %s | `%s` |\n' "$arch" "$archive" >> release_notes.md
+            fi
+          done
+          cat >> release_notes.md << 'GALLERY'
           | Android arm | `Flowery.Gallery-Android-arm.apk` |
           | Android arm64 | `Flowery.Gallery-Android-arm64.apk` |
           | Android x86 | `Flowery.Gallery-Android-x86.apk` |

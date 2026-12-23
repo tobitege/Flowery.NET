@@ -10,33 +10,24 @@ on:
         description: 'Git ref to build (branch, tag, or commit SHA)'
         required: true
         type: string
+      macos:
+        description: Include both macOS Gallery archives
+        type: boolean
+        # Gallery-only releases still include all desktop platforms.
+        default: true
 
 jobs:
   build-desktop:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-2025-vs2026
-            rid: win-x64
-            artifact_name: Flowery.Gallery-Windows-x64
-          - os: windows-2025-vs2026
-            rid: win-arm64
-            artifact_name: Flowery.Gallery-Windows-arm64
-          - os: ubuntu-24.04
-            rid: linux-x64
-            artifact_name: Flowery.Gallery-Linux-x64
-          - os: ubuntu-24.04
-            rid: linux-arm64
-            artifact_name: Flowery.Gallery-Linux-arm64
-          - os: macos-15
-            rid: osx-arm64
-            artifact_name: Flowery.Gallery-macOS-arm64
-          - os: macos-15
-            rid: osx-x64
-            artifact_name: Flowery.Gallery-macOS-x64
+        platform: ${{ fromJSON(inputs.macos && '["Windows", "Linux", "macOS"]' || '["Windows", "Linux"]') }}
+        arch: [x64, arm64]
 
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.platform == 'Windows' && 'windows-2025-vs2026' || matrix.platform == 'macOS' && 'macos-15' || 'ubuntu-24.04' }}
+    env:
+      RID: ${{ matrix.platform == 'Windows' && 'win' || matrix.platform == 'macOS' && 'osx' || 'linux' }}-${{ matrix.arch }}
+      ARTIFACT_NAME: Flowery.Gallery-${{ matrix.platform }}-${{ matrix.arch }}
     permissions:
       contents: read
 
@@ -54,7 +45,7 @@ jobs:
         run: |
           dotnet publish Flowery.NET.Gallery.Desktop/Flowery.NET.Gallery.Desktop.csproj \
             -c Release \
-            -r ${{ matrix.rid }} \
+            -r "$RID" \
             --self-contained true \
             -p:PublishSingleFile=true \
             -p:IncludeNativeLibrariesForSelfExtract=true \
@@ -62,26 +53,24 @@ jobs:
             -o ./publish
 
       - name: Zip Windows artifact
-        if: matrix.os == 'windows-2025-vs2026'
-        run: Compress-Archive -Path ./publish/* -DestinationPath ./${{ matrix.artifact_name }}.zip
+        if: runner.os == 'Windows'
+        run: Compress-Archive -Path ./publish/* -DestinationPath "./$env:ARTIFACT_NAME.zip"
         shell: pwsh
 
       - name: Archive Unix artifact
         if: runner.os != 'Windows'
         shell: bash
-        env:
-          ARCHIVE: ${{ matrix.artifact_name }}.tar.gz
         run: |
           test -x ./publish/Flowery.NET.Gallery.Desktop
-          tar -czf "$ARCHIVE" -C ./publish .
+          tar -czf "$ARTIFACT_NAME.tar.gz" -C ./publish .
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: ${{ matrix.artifact_name }}
+          name: ${{ env.ARTIFACT_NAME }}
           path: |
-            ./${{ matrix.artifact_name }}.zip
-            ./${{ matrix.artifact_name }}.tar.gz
+            ./${{ env.ARTIFACT_NAME }}.zip
+            ./${{ env.ARTIFACT_NAME }}.tar.gz
           if-no-files-found: error
 
   build-android:
