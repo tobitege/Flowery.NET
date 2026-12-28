@@ -6,6 +6,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.2.1] - 2026-12-28
+
+### Changed
+
+- Updated SkiaSharp and its Linux and WebAssembly native libraries together to 4.159.0. Dependabot groups future updates to these packages (#196).
+- Updated HarfBuzzSharp's WebAssembly native library to 15.0.0.100 (#191).
+- The main release workflow builds macOS Gallery downloads on request (#190).
+- Updated the GitHub release action to 3.1.1 (#195).
+
 ## [4.2.0] - 2026-12-22
 
 ### Added
