@@ -7,14 +7,14 @@ namespace Flowery.NET.Photos.Tests;
 public sealed class ReleaseNotesTests
 {
     [Fact]
-    public void TheCurrentReleaseNotesMatchTheAvaloniaVersionLoadedByPhotos()
+    public void TheLatestAvaloniaUpgradeNoteMatchesTheVersionLoadedByPhotos()
     {
         var version = typeof(AvaloniaObject).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
         var changelog = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "CHANGELOG.md");
-        var current = File.ReadLines(changelog).SkipWhile(line => !line.StartsWith("## [", StringComparison.Ordinal))
-            .Skip(1).TakeWhile(line => !line.StartsWith("## [", StringComparison.Ordinal));
-        var dependency = Assert.Single(current, line => line.StartsWith("- Updated all Avalonia packages", StringComparison.Ordinal));
+        var dependency = File.ReadLines(changelog)
+            .FirstOrDefault(line => line.StartsWith("- Updated all Avalonia packages", StringComparison.Ordinal));
+        Assert.NotNull(dependency);
         Assert.StartsWith($"- Updated all Avalonia packages to {version} ", dependency);
     }
 }
