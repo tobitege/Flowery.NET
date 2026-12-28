@@ -23,6 +23,12 @@ public partial class HomePage : UserControl
         ApplySizeToLayout(FlowerySizeManager.CurrentSize);
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        CheckForUpdatesButton.IsVisible = TopLevel.GetTopLevel(this) is MainWindow { ShowUpdates: not null };
+    }
+
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
@@ -118,6 +124,12 @@ public partial class HomePage : UserControl
     public void BrowseBtn_Click(object? sender, RoutedEventArgs e)
     {
         BrowseComponentsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async void CheckForUpdatesClick(object? sender, RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is MainWindow { ShowUpdates: { } showUpdates } window)
+            await showUpdates(window);
     }
 
     private void OpenUrl(string url)
