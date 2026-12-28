@@ -173,6 +173,9 @@
                         FontSize="{DynamicResource DaisySizeSmallFontSize}" Opacity="0.5"
                         HorizontalAlignment="Center"
                         Foreground="{DynamicResource DaisyBaseContentBrush}" />
+                    <controls:DaisyButton x:Name="CheckForUpdatesButton" Content="Check for updates…"
+                        Variant="Neutral" ButtonStyle="Outline" HorizontalAlignment="Center" Margin="0,8,0,0"
+                        IsVisible="False" Click="CheckForUpdatesClick" />
                 </StackPanel>
             </Border>
 

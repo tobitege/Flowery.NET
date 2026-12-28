@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Flowery.NET.Gallery;
 using Flowery.NET.Gallery.Examples;
@@ -19,6 +20,10 @@ public class Given_HomePage
     {
         var page = new HomePage();
         await RuntimeTestHelpers.AttachAsync(Host(page, PhoneWidth));
+
+        var updates = page.FindControl<Button>("CheckForUpdatesButton");
+        Assert.NotNull(updates);
+        Assert.False(updates.IsVisible);
 
         foreach (var name in new[] { "BrowseBtn", "GitHubBtn", "FloweryCard", "AvaloniaCard" })
         {
@@ -58,6 +63,43 @@ public class Given_HomePage
         Assert.True(title.TextLayout.Width <= title.Bounds.Width + 0.5,
             $"The title needs {title.TextLayout.Width} but has {title.Bounds.Width}.");
         Assert.True(title.TextLayout.TextLines.Count > 1, "The title of the Gallery does not wrap at the width of a phone.");
+    }
+
+    [Fact]
+    public async Task When_Updates_Are_Available_The_Home_Footer_Button_Opens_Them_For_The_Gallery_Window()
+    {
+        Window? dialogOwner = null;
+        var window = new MainWindow(owner =>
+        {
+            dialogOwner = owner;
+            return Task.CompletedTask;
+        }) { ShowActivated = false };
+
+        try
+        {
+            window.Show(RuntimeTestHelpers.GetWindow());
+            var mainView = Assert.IsType<MainView>(window.Content);
+            mainView.NavigateToCategory("Sidebar_Home");
+            var page = Assert.IsType<HomePage>(GalleryTestHelpers.VisiblePage(mainView));
+            await RuntimeTestHelpers.EnsureLoadedAsync(page);
+
+            var button = page.FindControl<Button>("CheckForUpdatesButton");
+            var footer = page.FindControl<Border>("FooterSection");
+            Assert.NotNull(button);
+            Assert.NotNull(footer);
+            Assert.Contains(button, Assert.IsType<StackPanel>(footer.Child).Children);
+            Assert.True(button.IsEffectivelyVisible);
+
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Same(window, dialogOwner);
+
+            mainView.NavigateToCategory("Sidebar_Actions");
+            Assert.False(button.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static Border Host(Control content, double width) =>

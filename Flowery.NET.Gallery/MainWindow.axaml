@@ -13,10 +13,5 @@
         Height="800"
         Background="{DynamicResource DaisyBase100Brush}">
 
-    <DockPanel>
-        <Menu x:Name="UpdatesMenu" DockPanel.Dock="Top" IsVisible="False">
-            <MenuItem Header="Check for updates…" Click="CheckForUpdatesClick" />
-        </Menu>
-        <gallery:MainView />
-    </DockPanel>
+    <gallery:MainView />
 </Window>
