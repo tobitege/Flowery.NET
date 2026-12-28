@@ -80,7 +80,27 @@ jobs:
       - name: Build Photos Desktop
         run: dotnet build Flowery.NET.Photos.Desktop/Flowery.NET.Photos.Desktop.csproj -c ${{ matrix.configuration }}
       - name: Run Photos tests
+        if: runner.os != 'Windows' || matrix.configuration != 'Release'
         run: dotnet test Flowery.NET.Photos.Tests/Flowery.NET.Photos.Tests.csproj -c ${{ matrix.configuration }}
+
+      - name: Run Windows Photos Release tests
+        id: windows_photos_release_tests
+        if: runner.os == 'Windows' && matrix.configuration == 'Release'
+        # Give VSTest time to write the test sequence before GitHub stops the step.
+        timeout-minutes: 10
+        run: >-
+          dotnet test Flowery.NET.Photos.Tests/Flowery.NET.Photos.Tests.csproj -c Release
+          --blame-hang --blame-hang-timeout 2m --blame-hang-dump-type none
+          --logger trx --results-directory TestResults/PhotosWindowsRelease
+          --diag TestResults/PhotosWindowsRelease/vstest.log
+
+      - name: Upload Windows Photos Release test diagnostics
+        if: ${{ always() && (steps.windows_photos_release_tests.outcome == 'failure' || steps.windows_photos_release_tests.outcome == 'cancelled') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: photos-windows-release-test-diagnostics
+          path: TestResults/PhotosWindowsRelease
+          if-no-files-found: ignore
 
       # Cross-publishes the other architecture of the same OS, then publishes the runner's own runtime, which stays
       # in ./publish for the start check.
