@@ -210,44 +210,58 @@ public partial class Given_GlassBackdrop
         Canvas.SetLeft(badge, 260);
         Canvas.SetTop(badge, 85);
         var canvas = new Canvas { Width = 400, Height = 260, Background = Brushes.Blue, Children = { mover, button, badge } };
-        await RuntimeTestHelpers.AttachAsync(canvas);
-
-        // Every wait is logged: the redraw versions, the measured backdrop colors and the text colors, so a failure
-        // shows what started the glasses again.
-        var log = new List<string>();
-
-        // Moving content behind both glasses makes them redraw in full for a moment.
-        for (var step = 0; step < 10; step++)
+        // Full redraws after a backdrop change are paced by frames. Hold the measurement clock still
+        // so an idle backdrop measurement cannot add a legitimate redraw during the quiet period.
+        var measurementClock = SkiaGlassRedraw.Clock;
+        var now = measurementClock();
+        var hostPanel = RuntimeTestHelpers.GetHostPanel();
+        SkiaGlassRedraw.Clock = () => now;
+        try
         {
-            Canvas.SetLeft(mover, 60 + step * 25);
-            await RuntimeTestHelpers.WaitForRenderAsync();
-            log.Add(Snapshot($"move {step}", button, badge));
-        }
+            await RuntimeTestHelpers.AttachAsync(canvas);
 
-        // Each full redraw raises the version of the glass's own redraw controller. Only these two glasses count:
-        // other glasses in the app may still be redrawing in full.
-        var versions = new[] { RedrawVersion(button), RedrawVersion(badge) };
-        var stopped = false;
-        var quiet = 0;
-        for (var frame = 0; frame < 120 && !stopped; frame++)
-        {
-            await RuntimeTestHelpers.WaitForRenderAsync();
-            log.Add(Snapshot($"wait {frame}", button, badge));
-            var current = new[] { RedrawVersion(button), RedrawVersion(badge) };
-            quiet = current.SequenceEqual(versions) ? quiet + 1 : 0;
-            versions = current;
-            stopped = quiet >= 10;
-        }
-        Assert.True(stopped, "The overlapping glasses kept each other redrawing in full.\n" + string.Join("\n", log));
+            // Every wait is logged: the redraw versions, the measured backdrop colors and the text colors, so a failure
+            // shows what started the glasses again.
+            var log = new List<string>();
 
-        // Once stopped, they stay stopped.
-        for (var frame = 0; frame < 20; frame++)
-        {
-            await RuntimeTestHelpers.WaitForRenderAsync();
-            log.Add(Snapshot($"after {frame}", button, badge));
+            // Moving content behind both glasses makes them redraw in full for a moment.
+            for (var step = 0; step < 10; step++)
+            {
+                Canvas.SetLeft(mover, 60 + step * 25);
+                await RuntimeTestHelpers.WaitForRenderAsync();
+                log.Add(Snapshot($"move {step}", button, badge));
+            }
+
+            // Each full redraw raises the version of the glass's own redraw controller. Only these two glasses count:
+            // other glasses in the app may still be redrawing in full.
+            var versions = new[] { RedrawVersion(button), RedrawVersion(badge) };
+            var stopped = false;
+            var quiet = 0;
+            for (var frame = 0; frame < 120 && !stopped; frame++)
+            {
+                await RuntimeTestHelpers.WaitForRenderAsync();
+                log.Add(Snapshot($"wait {frame}", button, badge));
+                var current = new[] { RedrawVersion(button), RedrawVersion(badge) };
+                quiet = current.SequenceEqual(versions) ? quiet + 1 : 0;
+                versions = current;
+                stopped = quiet >= 10;
+            }
+            Assert.True(stopped, "The overlapping glasses kept each other redrawing in full.\n" + string.Join("\n", log));
+
+            // Once stopped, they stay stopped.
+            for (var frame = 0; frame < 20; frame++)
+            {
+                await RuntimeTestHelpers.WaitForRenderAsync();
+                log.Add(Snapshot($"after {frame}", button, badge));
+            }
+            Assert.True(versions.SequenceEqual([RedrawVersion(button), RedrawVersion(badge)]),
+                $"The glasses started redrawing in full again after {string.Join("/", versions)} redraws.\n" + string.Join("\n", log));
         }
-        Assert.True(versions.SequenceEqual([RedrawVersion(button), RedrawVersion(badge)]),
-            $"The glasses started redrawing in full again after {string.Join("/", versions)} redraws.\n" + string.Join("\n", log));
+        finally
+        {
+            SkiaGlassRedraw.Clock = measurementClock;
+            hostPanel.Children.Remove(canvas);
+        }
     }
 
     [Fact]
