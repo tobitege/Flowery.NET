@@ -24,6 +24,11 @@ updates:
         patterns:
           - "Avalonia"
           - "Avalonia.*"
+      # SkiaSharp checks the native library version at startup on Linux and WebAssembly.
+      skiasharp:
+        patterns:
+          - "SkiaSharp"
+          - "SkiaSharp.NativeAssets.*"
       # The xunit packages of the headless tests, the runtime tests and their runner must stay on one version.
       xunit:
         patterns:
