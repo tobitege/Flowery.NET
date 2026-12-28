@@ -15,8 +15,11 @@ internal sealed class RuntimeTestApp(string reportPath) : App
 
     public override void OnFrameworkInitializationCompleted()
     {
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime lifetime)
+            throw new InvalidOperationException("The runtime test host requires a classic desktop application lifetime.");
+
         // Unlike the Gallery's own startup, the test run neither restores nor saves user settings.
-        _lifetime = (IClassicDesktopStyleApplicationLifetime)ApplicationLifetime!;
+        _lifetime = lifetime;
         var window = new Window { Title = "Flowery.NET Runtime Tests", ShowActivated = false };
         _region = RuntimeTestWindowPlacement.Prepare(window);
         window.Opened += OnWindowOpened;
