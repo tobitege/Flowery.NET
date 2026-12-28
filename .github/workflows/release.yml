@@ -136,11 +136,22 @@ jobs:
     with:
       branch: ${{ github.sha }}
       macos: ${{ inputs.macos }}
+      update_version: ${{ format('{0}.0', needs.validate.outputs.version) }}
     permissions:
       contents: read
 
+  build-windows-installers:
+    needs: [validate, build-gallery]
+    uses: ./.github/workflows/_build-desktop-installers.yml
+    with:
+      app: Gallery
+      version: ${{ format('{0}.0', needs.validate.outputs.version) }}
+      tag: ${{ needs.validate.outputs.tag }}
+    secrets:
+      update_private_key: ${{ secrets.FLOWERY_UPDATE_PRIVATE_KEY }}
+
   publish:
-    needs: [validate, build-library, build-gallery]
+    needs: [validate, build-library, build-gallery, build-windows-installers]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -163,6 +174,7 @@ jobs:
         run: |
           mkdir -p ./final
           find ./release-artifacts -name "*.nupkg" -exec cp {} ./final/ \;
+          find ./release-artifacts \( -name "*.exe" -o -name "*-appcast.xml" -o -name "*-appcast.xml.signature" \) -exec cp {} ./final/ \;
           find ./release-artifacts -name "*.zip" -exec cp {} ./final/ \;
           find ./release-artifacts -name "*.tar.gz" -exec cp {} ./final/ \;
           find ./release-artifacts -name "*.apk" -exec cp {} ./final/ \;
@@ -272,6 +284,9 @@ jobs:
           | Linux x64 | `Flowery.Gallery-Linux-x64.tar.gz` |
           | Linux ARM64 | `Flowery.Gallery-Linux-arm64.tar.gz` |
           GALLERY
+          for arch in x64 arm64; do
+            printf '| Windows %s installer | `Flowery.Gallery-Setup-%s.0-%s.exe` |\n' "$arch" '${{ needs.validate.outputs.version }}' "$arch" >> release_notes.md
+          done
           for arch in ARM64 x64; do
             archive="Flowery.Gallery-macOS-${arch,,}.tar.gz"
             if [[ -f "./final/$archive" ]]; then

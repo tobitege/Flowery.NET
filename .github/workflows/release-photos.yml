@@ -25,6 +25,7 @@ jobs:
       lib_version: ${{ steps.version.outputs.lib_version }}
       tag: ${{ steps.version.outputs.tag }}
       display_version: ${{ steps.version.outputs.display_version }}
+      update_version: ${{ steps.version.outputs.update_version }}
       is_prerelease: ${{ steps.version.outputs.is_prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,12 +83,15 @@ jobs:
 
       - name: Publish Photos App
         shell: bash
+        env:
+          UPDATE_VERSION: ${{ needs.prepare.outputs.update_version }}
         run: |
           dotnet publish Flowery.NET.Photos.Desktop/Flowery.NET.Photos.Desktop.csproj \
             -c Release -r ${{ matrix.rid }} --self-contained true \
             -p:PublishSingleFile=true \
             -p:IncludeNativeLibrariesForSelfExtract=true \
             -p:EnableCompressionInSingleFile=true \
+            -p:FloweryUpdateVersion="$UPDATE_VERSION" \
             -o ./publish
 
       - name: Verify executable, fonts, license, and samples
@@ -114,8 +118,22 @@ jobs:
             ./${{ matrix.artifact_name }}.tar.gz
           if-no-files-found: error
 
-  publish:
+  build-windows-installers:
+    if: github.ref_name == 'avalonia12'
     needs: [prepare, build-photos]
+    uses: ./.github/workflows/_build-desktop-installers.yml
+    with:
+      app: Photos
+      version: ${{ needs.prepare.outputs.update_version }}
+      tag: ${{ needs.prepare.outputs.tag }}
+    secrets:
+      update_private_key: ${{ secrets.FLOWERY_UPDATE_PRIVATE_KEY }}
+
+  publish:
+    needs: [prepare, build-photos, build-windows-installers]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.build-photos.result == 'success' &&
+      (needs.build-windows-installers.result == 'success' || needs.build-windows-installers.result == 'skipped')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -145,25 +163,15 @@ jobs:
       - name: Create checksums
         working-directory: ./release-artifacts
         run: |
-          sha256sum -- \
-            Flowery.Photos-Windows-x64.zip Flowery.Photos-Windows-arm64.zip \
-            Flowery.Photos-Linux-x64.tar.gz Flowery.Photos-Linux-arm64.tar.gz \
-            Flowery.Photos-macOS-arm64.tar.gz Flowery.Photos-macOS-x64.tar.gz \
-            > SHA256SUMS.txt
+          sha256sum -- * > ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt ./SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       # Signed build provenance for every release asset, verifiable with `gh attestation verify`.
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: |
-            ./release-artifacts/Flowery.Photos-Windows-x64.zip
-            ./release-artifacts/Flowery.Photos-Windows-arm64.zip
-            ./release-artifacts/Flowery.Photos-Linux-x64.tar.gz
-            ./release-artifacts/Flowery.Photos-Linux-arm64.tar.gz
-            ./release-artifacts/Flowery.Photos-macOS-arm64.tar.gz
-            ./release-artifacts/Flowery.Photos-macOS-x64.tar.gz
-            ./release-artifacts/SHA256SUMS.txt
+          subject-path: ./release-artifacts/*
 
       - name: Build release notes
         env:
@@ -192,6 +200,11 @@ jobs:
             echo '| --- | --- |'
             echo '| Windows x64 | `Flowery.Photos-Windows-x64.zip` |'
             echo '| Windows ARM64 | `Flowery.Photos-Windows-arm64.zip` |'
+            for archive in ./release-artifacts/Flowery.Photos-Setup-*.exe; do
+              if [ -f "$archive" ]; then
+                printf '| Windows installer | `%s` |\n' "${archive##*/}"
+              fi
+            done
             echo '| Linux x64 | `Flowery.Photos-Linux-x64.tar.gz` |'
             echo '| Linux ARM64 | `Flowery.Photos-Linux-arm64.tar.gz` |'
             echo '| macOS ARM64 | `Flowery.Photos-macOS-arm64.tar.gz` |'
@@ -223,14 +236,7 @@ jobs:
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: Photos ${{ needs.prepare.outputs.display_version }}
-          files: |
-            ./release-artifacts/Flowery.Photos-Windows-x64.zip
-            ./release-artifacts/Flowery.Photos-Windows-arm64.zip
-            ./release-artifacts/Flowery.Photos-Linux-x64.tar.gz
-            ./release-artifacts/Flowery.Photos-Linux-arm64.tar.gz
-            ./release-artifacts/Flowery.Photos-macOS-arm64.tar.gz
-            ./release-artifacts/Flowery.Photos-macOS-x64.tar.gz
-            ./release-artifacts/SHA256SUMS.txt
+          files: ./release-artifacts/*
           fail_on_unmatched_files: true
           body_path: release_notes.md
           prerelease: ${{ needs.prepare.outputs.is_prerelease == 'true' }}

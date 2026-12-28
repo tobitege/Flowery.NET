@@ -1,0 +1,16 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Flowery.NET.DesktopUpdates.DesktopUpdateWindow"
+        Title="Updates" Width="460" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24" Spacing="12">
+        <TextBlock x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        <ProgressBar x:Name="Progress" Minimum="0" Maximum="100" IsVisible="False"
+                     AutomationProperties.Name="Update download progress" />
+        <WrapPanel>
+            <Button x:Name="Check" Content="Check for updates" Click="CheckClick" IsEnabled="False" Margin="0,0,8,0" />
+            <Button x:Name="Install" Content="Download update" Click="InstallClick" IsVisible="False" Margin="0,0,8,0" />
+            <Button Content="Close" Click="CloseClick" />
+        </WrapPanel>
+    </StackPanel>
+</Window>

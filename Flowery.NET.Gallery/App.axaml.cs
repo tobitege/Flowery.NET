@@ -1,7 +1,9 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Flowery.Controls;
@@ -13,6 +15,8 @@ namespace Flowery.NET.Gallery;
 
 public partial class App : Application
 {
+    public Func<Window, Task>? ShowUpdates { get; init; }
+
     public override void Initialize()
     {
         // The live glass blur and shader backgrounds come from Flowery.NET.Skia.
@@ -93,7 +97,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             //DisableAvaloniaDataAnnotationValidation();
-            desktop.MainWindow = new MainWindow();
+            desktop.MainWindow = new MainWindow(ShowUpdates);
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleViewLifetime)
         {

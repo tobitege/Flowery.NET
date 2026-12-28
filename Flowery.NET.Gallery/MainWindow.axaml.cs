@@ -1,6 +1,8 @@
 using System;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Flowery.Localization;
@@ -10,16 +12,27 @@ namespace Flowery.NET.Gallery;
 public partial class MainWindow : Window
 {
     private GallerySettings.WindowPlacement? _restoredPlacement;
+    private readonly Func<Window, Task>? _showUpdates;
 
-    public MainWindow()
+    public MainWindow() : this(null) { }
+
+    public MainWindow(Func<Window, Task>? showUpdates)
     {
         InitializeComponent();
+        _showUpdates = showUpdates;
+        UpdatesMenu.IsVisible = showUpdates is not null;
 
         UpdateFlowDirection();
         FloweryLocalization.CultureChanged += (_, _) => Dispatcher.UIThread.InvokeAsync(UpdateFlowDirection);
 
         RestoreWindowPlacement();
         Closing += (_, _) => SaveWindowPlacement();
+    }
+
+    private async void CheckForUpdatesClick(object? sender, RoutedEventArgs e)
+    {
+        if (_showUpdates is not null)
+            await _showUpdates(this);
     }
 
     private void UpdateFlowDirection()

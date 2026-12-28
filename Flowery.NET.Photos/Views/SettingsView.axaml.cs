@@ -52,6 +52,7 @@ public partial class SettingsView : Window
         Interval.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) PhotosSettings.SlideshowSeconds = Interval.Value; };
         Quality.PropertyChanged += (_, e) => { if (e.Property == Slider.ValueProperty) PhotosSettings.JpegQuality = (int)Quality.Value; };
         Closing += (_, _) => { if (!_accepted) _snapshot.Restore(_library); };
+        Opened += (_, _) => UpdatesButton.IsVisible = Owner is MainWindow && Application.Current is App { ShowUpdates: not null };
         PhotosLocalization.CultureChanged += OnCultureChanged;
         _library.Changed += OnLibraryChanged;
         Closed += (_, _) => { PhotosLocalization.CultureChanged -= OnCultureChanged; _library.Changed -= OnLibraryChanged; _noticeTimer.Stop(); };
@@ -163,6 +164,15 @@ public partial class SettingsView : Window
         catch (Exception ex) { ShowNotice(ex.Message, true); }
     }
     private async void GitHubClick(object? sender, RoutedEventArgs e) => await Launcher.LaunchUriAsync(new Uri("https://github.com/tobitege/Flowery.NET"));
+    private async void UpdatesClick(object? sender, RoutedEventArgs e)
+    {
+        if (Owner is MainWindow window && Application.Current is App { ShowUpdates: { } show })
+            await show(this, startInstaller => window.TryCloseAsync(() =>
+            {
+                startInstaller();
+                Close();
+            }));
+    }
     private void DataFolderClick(object? sender, RoutedEventArgs e) => OpenFolder(PhotosSettings.StateDirectory);
     private void CancelClick(object? sender, RoutedEventArgs e) => Close();
     private void OkClick(object? sender, RoutedEventArgs e)

@@ -1,0 +1,77 @@
+name: Build Windows desktop installers
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      tag:
+        required: true
+        type: string
+    secrets:
+      update_private_key:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025-vs2026
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    env:
+      APP: ${{ inputs.app }}
+      ARCH: ${{ matrix.arch }}
+      VERSION: ${{ inputs.version }}
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Flowery.${{ inputs.app }}-Windows-${{ matrix.arch }}
+          path: archives
+
+      - name: Build the per-user installer from the portable archive
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath "archives/Flowery.${env:APP}-Windows-${env:ARCH}.zip" -DestinationPath payload
+          $nsis = ./scripts/Get-Nsis.ps1 -Directory "$env:RUNNER_TEMP/nsis"
+          ./scripts/New-DesktopInstaller.ps1 -App $env:APP -Architecture $env:ARCH -Version $env:VERSION -AppDirectory payload -OutputDirectory final -NsisPath $nsis
+          dotnet tool restore
+          if ($LASTEXITCODE) { throw 'Signing tool restore failed.' }
+
+      - name: Sign and verify the installer and update feed
+        shell: pwsh
+        env:
+          UPDATE_PRIVATE_KEY: ${{ secrets.update_private_key }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:UPDATE_PRIVATE_KEY)) { throw 'FLOWERY_UPDATE_PRIVATE_KEY is required.' }
+          $keys = Join-Path $env:RUNNER_TEMP 'FloweryUpdateSigning'
+          New-Item -ItemType Directory -Path $keys | Out-Null
+          [IO.File]::WriteAllText((Join-Path $keys 'NetSparkle_Ed25519.priv'), $env:UPDATE_PRIVATE_KEY.Trim())
+          Copy-Item -LiteralPath Flowery.NET.DesktopUpdates/UpdatePublicKey.txt -Destination (Join-Path $keys 'NetSparkle_Ed25519.pub')
+          $installer = "final/Flowery.${env:APP}-Setup-${env:VERSION}-${env:ARCH}.exe"
+          ./scripts/New-DesktopUpdateFeed.ps1 -App $env:APP -Architecture $env:ARCH -Version $env:VERSION -Tag $env:RELEASE_TAG -InstallerPath $installer -OutputDirectory final -KeyDirectory $keys
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Flowery.${{ inputs.app }}-Installer-${{ matrix.arch }}
+          if-no-files-found: error
+          path: |
+            final/*.exe
+            final/*-appcast.xml
+            final/*-appcast.xml.signature

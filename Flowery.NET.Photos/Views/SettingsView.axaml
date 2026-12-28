@@ -72,6 +72,7 @@
             <TextBlock Text="{Binding [Photos_Settings_AboutText]}" TextWrapping="Wrap" />
             <WrapPanel>
               <c:DaisyButton AutomationProperties.AutomationId="SettingsView.GitHub" AutomationProperties.Name="GitHub" Content="GitHub" Click="GitHubClick" Margin="0,0,8,8" />
+              <c:DaisyButton x:Name="UpdatesButton" IsVisible="False" Content="Check for updates…" Click="UpdatesClick" Margin="0,0,8,8" />
               <c:DaisyButton AutomationProperties.AutomationId="SettingsView.DataFolder" AutomationProperties.Name="{Binding [Photos_Settings_OpenDataFolder]}" Content="{Binding [Photos_Settings_OpenDataFolder]}" IconSymbol="Folder" Click="DataFolderClick" Margin="0,0,8,8" />
               <c:DaisyButton AutomationProperties.AutomationId="SettingsView.Photos_Settings_ClearCache" AutomationProperties.Name="{Binding [Photos_Settings_ClearCache]}" Content="{Binding [Photos_Settings_ClearCache]}" Click="ClearCacheClick" Margin="0,0,0,8" />
             </WrapPanel>

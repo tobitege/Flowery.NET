@@ -505,6 +505,12 @@ Themes, control sizes, and all twelve languages change at runtime.
 dotnet run --project Flowery.NET.Photos.Desktop
 ```
 
+### Windows installers and updates
+
+Stable Gallery and Photos releases from `avalonia12` offer per-user Windows x64 and ARM64 installers alongside the portable ZIPs. Gallery has **Check for updates** in its menu. Photos has it in **Settings**. Each app checks its own releases and verifies the feed and installer before offering **Install and restart**. Starting from a portable copy installs the update for the current user and leaves the extracted copy in place.
+
+The release workflows sign the feeds with the repository Actions secret `FLOWERY_UPDATE_PRIVATE_KEY`. The update client trusts the public key in `Flowery.NET.DesktopUpdates/UpdatePublicKey.txt`. Gallery-only and Photos-only releases use the release suffix as the fourth version component, so either app can update without a library version bump.
+
 ## Flowery Kiosk
 
 [Flowery Kiosk](Flowery.NET.Kiosk/README.md) is a desktop demo for Windows, Linux and macOS that cycles through six themed slides of Daisy controls every eight seconds.

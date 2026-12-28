@@ -8,6 +8,7 @@ namespace Flowery.NET.Photos;
 public partial class MainWindow : Window
 {
     private bool _closing;
+    private bool _checkingClose;
     private Avalonia.Platform.IPlatformSettings? PlatformSettings => Application.Current?.PlatformSettings;
     public MainWindow() : this(null) { }
 
@@ -48,7 +49,20 @@ public partial class MainWindow : Window
         {
             if (_closing) return;
             e.Cancel = true;
-            if (!await Shell.CanLeaveViewerAsync()) return;
+            await TryCloseAsync();
+        };
+    }
+
+    internal async Task<bool> TryCloseAsync(Action? startInstaller = null)
+    {
+        if (_closing || _checkingClose)
+            return false;
+        _checkingClose = true;
+        try
+        {
+            if (!await Shell.CanLeaveViewerAsync())
+                return false;
+            startInstaller?.Invoke();
             _closing = true;
             if (WindowState == WindowState.Normal)
                 PhotosSettings.SaveWindowBounds(new WindowBounds(Position.X, Position.Y, (int)Width, (int)Height));
@@ -56,7 +70,12 @@ public partial class MainWindow : Window
             if (PlatformSettings != null) PlatformSettings.ColorValuesChanged -= OnColorsChanged;
             await PhotoLibrary.Instance.DisposeAsync();
             Close();
-        };
+            return true;
+        }
+        finally
+        {
+            _checkingClose = false;
+        }
     }
 
     private void OnColorsChanged(object? sender, Avalonia.Platform.PlatformColorValues e) => ApplyAccent();

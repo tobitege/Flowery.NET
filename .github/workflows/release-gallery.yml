@@ -124,11 +124,26 @@ jobs:
     uses: ./.github/workflows/_build-gallery.yml
     with:
       branch: ${{ needs.prepare.outputs.sha }}
+      update_version: ${{ format('{0}.{1}', needs.prepare.outputs.lib_version, needs.prepare.outputs.gallery_suffix) }}
     permissions:
       contents: read
 
-  publish:
+  build-windows-installers:
+    if: needs.prepare.outputs.branch == 'avalonia12'
     needs: [prepare, build-gallery]
+    uses: ./.github/workflows/_build-desktop-installers.yml
+    with:
+      app: Gallery
+      version: ${{ format('{0}.{1}', needs.prepare.outputs.lib_version, needs.prepare.outputs.gallery_suffix) }}
+      tag: ${{ needs.prepare.outputs.tag }}
+    secrets:
+      update_private_key: ${{ secrets.FLOWERY_UPDATE_PRIVATE_KEY }}
+
+  publish:
+    needs: [prepare, build-gallery, build-windows-installers]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.build-gallery.result == 'success' &&
+      (needs.build-windows-installers.result == 'success' || needs.build-windows-installers.result == 'skipped')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -148,6 +163,7 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p ./final
+          find ./release-artifacts \( -name "*.exe" -o -name "*-appcast.xml" -o -name "*-appcast.xml.signature" \) -exec cp {} ./final/ \;
           find ./release-artifacts -name "*.zip" -exec cp {} ./final/ \;
           find ./release-artifacts -name "*.tar.gz" -exec cp {} ./final/ \;
           find ./release-artifacts -name "*.apk" -exec cp {} ./final/ \;
@@ -212,6 +228,11 @@ jobs:
             echo "|----------|----------|"
             echo "| Windows x64 | \`Flowery.Gallery-Windows-x64.zip\` |"
             echo "| Windows ARM64 | \`Flowery.Gallery-Windows-arm64.zip\` |"
+            for archive in ./final/Flowery.Gallery-Setup-*.exe; do
+              if [ -f "$archive" ]; then
+                printf '| Windows installer | `%s` |\n' "${archive##*/}"
+              fi
+            done
             echo "| Linux x64 | \`Flowery.Gallery-Linux-x64.tar.gz\` |"
             echo "| Linux ARM64 | \`Flowery.Gallery-Linux-arm64.tar.gz\` |"
             echo "| macOS ARM64 | \`Flowery.Gallery-macOS-arm64.tar.gz\` |"

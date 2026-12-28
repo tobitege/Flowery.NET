@@ -1,5 +1,8 @@
 ﻿using Avalonia;
 using Flowery.NET.Photos;
+#if FLOWERY_WINDOWS_UPDATES
+using Flowery.NET.DesktopUpdates;
+#endif
 using Flowery.Skia;
 
 namespace Flowery.NET.Photos.Desktop;
@@ -27,7 +30,14 @@ internal static class Program
 #endif
     }
 
-    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure(() => new App
+        {
+#if FLOWERY_WINDOWS_UPDATES
+            ShowUpdates = DesktopUpdateWindow.IsSupported
+                ? (window, restart) => DesktopUpdateWindow.ShowAsync(window, "Photos", typeof(Program).Assembly, restart)
+                : null
+#endif
+        })
         .UsePlatformDetect().WithSafeInterFont()
         .ConfigureFonts(manager => manager.AddFontCollection(new SafeEmbeddedFontCollection(
             new Uri("fonts:Flowery.NET.Photos"), new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts")))))
