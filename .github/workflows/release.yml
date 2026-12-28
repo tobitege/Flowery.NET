@@ -143,6 +143,8 @@ jobs:
   build-windows-installers:
     needs: [validate, build-gallery]
     uses: ./.github/workflows/_build-desktop-installers.yml
+    permissions:
+      contents: read
     with:
       app: Gallery
       version: ${{ format('{0}.0', needs.validate.outputs.version) }}

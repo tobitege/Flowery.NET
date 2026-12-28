@@ -132,6 +132,8 @@ jobs:
     if: needs.prepare.outputs.branch == 'avalonia12'
     needs: [prepare, build-gallery]
     uses: ./.github/workflows/_build-desktop-installers.yml
+    permissions:
+      contents: read
     with:
       app: Gallery
       version: ${{ format('{0}.{1}', needs.prepare.outputs.lib_version, needs.prepare.outputs.gallery_suffix) }}
