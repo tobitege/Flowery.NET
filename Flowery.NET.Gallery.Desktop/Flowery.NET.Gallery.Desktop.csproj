@@ -25,6 +25,14 @@
         <ProjectReference Include="..\Flowery.NET.Gallery\Flowery.NET.Gallery.csproj"/>
     </ItemGroup>
 
+    <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win-')) Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">
+        <DefineConstants>$(DefineConstants);FLOWERY_WINDOWS_UPDATES</DefineConstants>
+    </PropertyGroup>
+    <ItemGroup Condition="$(DefineConstants.Contains('FLOWERY_WINDOWS_UPDATES'))">
+        <ProjectReference Include="..\Flowery.NET.DesktopUpdates\Flowery.NET.DesktopUpdates.csproj" />
+        <AssemblyMetadata Include="FloweryUpdateVersion" Value="$(FloweryUpdateVersion)" Condition="'$(FloweryUpdateVersion)' != ''" />
+    </ItemGroup>
+
     <ItemGroup>
       <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     </ItemGroup>

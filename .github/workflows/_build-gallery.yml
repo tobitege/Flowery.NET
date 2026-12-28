@@ -15,6 +15,10 @@ on:
         type: boolean
         # Gallery-only releases still include all desktop platforms.
         default: true
+      update_version:
+        description: Four-part Windows updater version
+        type: string
+        default: ''
 
 jobs:
   build-desktop:
@@ -42,6 +46,8 @@ jobs:
 
       - name: Publish Gallery App
         shell: bash
+        env:
+          UPDATE_VERSION: ${{ inputs.update_version }}
         run: |
           dotnet publish Flowery.NET.Gallery.Desktop/Flowery.NET.Gallery.Desktop.csproj \
             -c Release \
@@ -50,6 +56,7 @@ jobs:
             -p:PublishSingleFile=true \
             -p:IncludeNativeLibrariesForSelfExtract=true \
             -p:EnableCompressionInSingleFile=true \
+            -p:FloweryUpdateVersion="$UPDATE_VERSION" \
             -o ./publish
 
       - name: Zip Windows artifact

@@ -20,8 +20,10 @@ def release_metadata(version, branch, tags):
     prefix = f'v{version}{"-alpha" if prerelease else ""}-photos.'
     pattern = re.compile(re.escape(prefix) + r'([1-9]\d*)')
     suffixes = [int(match[1]) for tag in tags if (match := pattern.fullmatch(tag))]
-    tag = prefix + str(max(suffixes, default=0) + 1)
+    suffix = max(suffixes, default=0) + 1
+    tag = prefix + str(suffix)
     return dict(lib_version=version, tag=tag, display_version=tag[1:],
+                update_version=f'{version}.{suffix}',
                 is_prerelease=str(prerelease).lower())
 
 

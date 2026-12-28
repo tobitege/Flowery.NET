@@ -1,5 +1,6 @@
 ﻿using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Controls;
 using Flowery.NET.Photos.Localization;
 using Flowery.NET.Photos.Services;
 
@@ -7,6 +8,8 @@ namespace Flowery.NET.Photos;
 
 public partial class App : Application
 {
+    public Func<Window, Func<Action, Task<bool>>, Task>? ShowUpdates { get; init; }
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()

@@ -4,6 +4,9 @@ using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Rendering.Composition;
+#if FLOWERY_WINDOWS_UPDATES
+using Flowery.NET.DesktopUpdates;
+#endif
 using Flowery.Skia;
 
 namespace Flowery.NET.Gallery.Desktop;
@@ -32,7 +35,19 @@ sealed class Program
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+        => AppBuilder.Configure(() => new App
+            {
+#if FLOWERY_WINDOWS_UPDATES
+                ShowUpdates = DesktopUpdateWindow.IsSupported
+                    ? window => DesktopUpdateWindow.ShowAsync(window, "Gallery", typeof(Program).Assembly, install =>
+                    {
+                        install();
+                        window.Close();
+                        return Task.FromResult(true);
+                    })
+                    : null
+#endif
+            })
             .UsePlatformDetect()
             // Separate redrawn areas keep a glass control out of a redraw it does not need: by default every changed
             // area of a frame merges into one rectangle, which can reach glass far from the change.
