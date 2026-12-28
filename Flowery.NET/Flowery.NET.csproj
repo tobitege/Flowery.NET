@@ -50,10 +50,11 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(FlowerySvgPatterns)' == 'true'">
     <PackageReference Include="Svg.Skia" Version="6.0.0" />
-    <!-- Match the managed libraries from Svg.Skia. Avalonia 12.2.2 brings in older native packages
-         on Linux and WebAssembly. Svg.Skia already supplies the Linux HarfBuzz assets. -->
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.151.1" />
-    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.151.1" />
+    <!-- Keep SkiaSharp and its native assets on the same version. Svg.Skia and Avalonia
+         otherwise resolve different versions on Linux and WebAssembly. -->
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.159.0" />
     <PackageReference Include="HarfBuzzSharp.NativeAssets.WebAssembly" Version="15.0.0.100" />
     <AvaloniaResource Include="Assets\Patterns\*.svg" />
   </ItemGroup>
